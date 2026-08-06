@@ -1,4 +1,4 @@
-name: Deploy to Cloudflare Pages
+name: Build & Deploy
 
 on:
   push:
@@ -10,7 +10,10 @@ permissions:
   deployments: write
 
 jobs:
-  deploy:
+  # ─────────────────────────────────────────────
+  # 1) 网页：Babel 转译 + 部署到 Cloudflare Pages
+  # ─────────────────────────────────────────────
+  deploy-web:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -34,3 +37,42 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name=${{ vars.CF_PAGES_PROJECT_NAME || 'tv-game-hub' }}
+
+  # ─────────────────────────────────────────────
+  # 2) APK：构建 WebView 壳 debug APK
+  #    每次自动跑，网址运行时输入，不依赖网页内容
+  # ─────────────────────────────────────────────
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.4'
+
+      - name: Build debug APK
+        working-directory: ./android
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tv-game-hub-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
