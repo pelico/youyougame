@@ -9,7 +9,7 @@ android/.gradle/
 android/build/
 android/app/build/
 android/local.properties
-android/gradle.properties
+# 注意：android/gradle.properties 是项目配置（含 useAndroidX），必须提交，不能忽略
 
 # 本地
 .DS_Store
