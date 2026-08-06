@@ -591,26 +591,70 @@ body {
         render();
     }
 
+    var DIFF_KEYS = ['easy', 'medium', 'hard'];
+
+    function diffIdxOf(diffStr) {
+        for (var i = 0; i < DIFF_KEYS.length; i++)
+            if (DIFF_KEYS[i] === diffStr) return i;
+        return 0;
+    }
+
+    function updateDiffBtns() {
+        diffBtns.forEach(function(b, i) {
+            if (i === diffIdxOf(difficulty)) b.classList.add('active');
+            else b.classList.remove('active');
+        });
+    }
+
     // 键盘事件
     document.addEventListener('keydown', function(e) {
         var key = e.key;
+        var code = e.keyCode;
+        var winShown = !winOverlay.classList.contains('hidden');
+        var loseShown = !loseOverlay.classList.contains('hidden');
+        var startShown = !playing && !paused && !winShown && !loseShown;
 
-        if (key === 'Enter') {
-            e.preventDefault();
-            if (!playing || !winOverlay.classList.contains('hidden') || !loseOverlay.classList.contains('hidden')) {
+        // 暂停覆盖层：空格继续，回车重开
+        if (paused) {
+            if (key === ' ' || key === 'Space' || code === 32) {
+                e.preventDefault();
+                togglePause();
+            } else if (key === 'Enter' || code === 13) {
+                e.preventDefault();
                 startGame();
             }
             return;
         }
 
-        if (key === ' ' || key === 'Space') {
-            e.preventDefault();
-            if (playing) togglePause();
+        // 胜利/失败覆盖层：回车重开
+        if (winShown || loseShown) {
+            if (key === 'Enter' || code === 13) {
+                e.preventDefault();
+                startGame();
+            }
             return;
         }
 
-        if (!playing || paused) return;
+        // 开始界面（未开始）：左右切换难度，回车/空格开始
+        if (startShown) {
+            if (key === 'ArrowLeft' || code === 37) {
+                e.preventDefault();
+                var idx = Math.max(0, diffIdxOf(difficulty) - 1);
+                difficulty = DIFF_KEYS[idx];
+                updateDiffBtns();
+            } else if (key === 'ArrowRight' || code === 39) {
+                e.preventDefault();
+                var idx2 = Math.min(DIFF_KEYS.length - 1, diffIdxOf(difficulty) + 1);
+                difficulty = DIFF_KEYS[idx2];
+                updateDiffBtns();
+            } else if (key === 'Enter' || code === 13 || key === ' ' || key === 'Space' || code === 32) {
+                e.preventDefault();
+                startGame();
+            }
+            return;
+        }
 
+        // === 游戏进行中 playing ===
         var dirMap = {
             'ArrowUp': 'up', 'ArrowDown': 'down',
             'ArrowLeft': 'left', 'ArrowRight': 'right'
@@ -620,17 +664,46 @@ body {
             moveSelection(dirMap[key]);
             return;
         }
+        if (code === 38) { e.preventDefault(); moveSelection('up'); return; }
+        if (code === 40) { e.preventDefault(); moveSelection('down'); return; }
+        if (code === 37) { e.preventDefault(); moveSelection('left'); return; }
+        if (code === 39) { e.preventDefault(); moveSelection('right'); return; }
 
-        // 数字键 1-4
+        // 空格：暂停
+        if (key === ' ' || key === 'Space' || code === 32) {
+            e.preventDefault();
+            togglePause();
+            return;
+        }
+
+        // Enter：在选中格子里循环填入 1→2→3→4→0(空)→1
+        if (key === 'Enter' || code === 13) {
+            e.preventDefault();
+            if (selectedCell < 0) { selectedCell = 0; render(); return; }
+            if (givenCells[selectedCell]) return;
+            var r = Math.floor(selectedCell / 4);
+            var c = selectedCell % 4;
+            var cur = playerBoard[r][c];
+            var next = (cur % 4) + 1; // 0→1, 1→2, 2→3, 3→4, 4→1
+            // 但 4 的下一个我们要变成 0（擦除）还是回到 1？
+            // 让用户能直接删：从 4 按一次 Enter 回到空
+            if (cur === 4) placeNumber(0);
+            else placeNumber(next);
+            return;
+        }
+
+        // 数字键 1-4（键盘 e.key）
         if (key >= '1' && key <= '4') {
             e.preventDefault();
             placeNumber(parseInt(key));
+            return;
         }
 
         // Delete/Backspace 清除
-        if (key === 'Delete' || key === 'Backspace') {
+        if (key === 'Delete' || key === 'Backspace' || code === 8 || code === 46) {
             e.preventDefault();
             placeNumber(0);
+            return;
         }
     });
 
