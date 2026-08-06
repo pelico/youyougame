@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>贪吃蛇</title>
+<meta name="game-icon" content="🐍">
+<meta name="game-desc" content="控制蛇吃食物变长">
+<meta name="game-tag" content="经典">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -450,7 +453,7 @@ body {
             return;
         }
 
-        if (key === ' ' || key === 'Escape') {
+        if (key === ' ') {
             e.preventDefault();
             togglePause();
             return;

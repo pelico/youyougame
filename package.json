@@ -1,0 +1,18 @@
+{
+  "name": "tv-game-hub",
+  "version": "1.0.0",
+  "description": "安卓 TV 网页游戏中心 - Cloudflare Pages 部署 + WebView APK",
+  "private": true,
+  "scripts": {
+    "clean": "node -e \"var fs=require('fs');fs.existsSync('dist')&&fs.rmSync('dist',{recursive:true,force:true});\"",
+    "manifest": "node scripts/build-manifest.js",
+    "transpile": "node scripts/transpile.js",
+    "copy-index": "node scripts/copy-index.js",
+    "build": "npm run clean && npm run copy-index && npm run manifest && npm run transpile",
+    "serve": "node scripts/serve.js"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.23.0",
+    "@babel/preset-env": "^7.23.0"
+  }
+}
