@@ -670,20 +670,24 @@ body {
     // 键盘
     document.addEventListener('keydown', function(e) {
         var key = e.key;
+        var code = e.keyCode;
+        var endShown = !endOverlay.classList.contains('hidden');
 
-        if (key === 'Enter') {
+        if (key === 'Enter' || code === 13) {
             e.preventDefault();
-            if (!playing || !endOverlay.classList.contains('hidden')) {
-                startGame();
-            } else if (playing && !answered) {
-                confirmChoice();
-            }
+            if (endShown) { startGame(); return; }
+            if (paused) { togglePause(); return; }
+            if (!playing) { startGame(); return; }
+            // playing + !answered
+            if (!answered) confirmChoice();
             return;
         }
 
-        if (key === ' ' || key === 'Space') {
+        if (key === ' ' || key === 'Space' || code === 32) {
             e.preventDefault();
-            if (playing) togglePause();
+            if (endShown) { startGame(); return; }
+            if (!playing) { startGame(); return; }
+            togglePause();
             return;
         }
 
@@ -692,19 +696,25 @@ body {
         var btns = choicesArea.querySelectorAll('.choice-btn');
         var count = btns.length;
 
-        if (key === 'ArrowLeft') {
+        if (key === 'ArrowLeft' || code === 37) {
             e.preventDefault();
             selectedChoice = (selectedChoice - 1 + count) % count;
             btns.forEach(function(b) { b.classList.remove('selected'); });
             btns[selectedChoice].classList.add('selected');
-        } else if (key === 'ArrowRight') {
+            return;
+        }
+        if (key === 'ArrowRight' || code === 39) {
             e.preventDefault();
             selectedChoice = (selectedChoice + 1) % count;
             btns.forEach(function(b) { b.classList.remove('selected'); });
             btns[selectedChoice].classList.add('selected');
-        } else if (key === 'ArrowUp' || key === 'ArrowDown') {
+            return;
+        }
+        if (key === 'ArrowUp' || code === 38 || key === 'ArrowDown' || code === 40) {
             e.preventDefault();
-        } else if (key >= '1' && key <= '4') {
+            return;
+        }
+        if (key >= '1' && key <= '4') {
             e.preventDefault();
             var idx = parseInt(key) - 1;
             if (idx < count) selectChoice(idx);

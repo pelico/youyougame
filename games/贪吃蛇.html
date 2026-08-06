@@ -441,9 +441,10 @@ body {
 
     // 键盘控制
     document.addEventListener('keydown', function(e) {
-        const key = e.key;
+        var key = e.key;
+        var code = e.keyCode;
 
-        if (key === 'Enter') {
+        if (key === 'Enter' || code === 13) {
             e.preventDefault();
             if (!running || gameOver) {
                 startGame();
@@ -453,50 +454,50 @@ body {
             return;
         }
 
-        if (key === ' ') {
+        if (key === ' ' || code === 32) {
             e.preventDefault();
             togglePause();
             return;
         }
 
         // 方向键
-        if (key === 'ArrowUp' || key === 'w' || key === 'W') { e.preventDefault(); setDirection('up'); }
-        else if (key === 'ArrowDown' || key === 's' || key === 'S') { e.preventDefault(); setDirection('down'); }
-        else if (key === 'ArrowLeft' || key === 'a' || key === 'A') { e.preventDefault(); setDirection('left'); }
-        else if (key === 'ArrowRight' || key === 'd' || key === 'D') { e.preventDefault(); setDirection('right'); }
+        if (key === 'ArrowUp' || key === 'w' || key === 'W' || code === 38) { e.preventDefault(); setDirection('up'); }
+        else if (key === 'ArrowDown' || key === 's' || key === 'S' || code === 40) { e.preventDefault(); setDirection('down'); }
+        else if (key === 'ArrowLeft' || key === 'a' || key === 'A' || code === 37) { e.preventDefault(); setDirection('left'); }
+        else if (key === 'ArrowRight' || key === 'd' || key === 'D' || code === 39) { e.preventDefault(); setDirection('right'); }
     });
 
     // 按钮点击
-    btnStart.addEventListener('click', () => {
+    btnStart.addEventListener('click', function() {
         if (!running || gameOver) startGame();
     });
     btnPause.addEventListener('click', togglePause);
 
     // D-pad 按钮
-    document.querySelectorAll('.dpad .ctrl-btn').forEach(btn => {
-        const dir = btn.dataset.dir;
+    document.querySelectorAll('.dpad .ctrl-btn').forEach(function(btn) {
+        var dir = btn.dataset.dir;
+        var holdTimer = null;
         // 触摸/点击
-        btn.addEventListener('click', (e) => {
+        btn.addEventListener('click', function(e) {
             e.preventDefault();
             if (!running || gameOver) { startGame(); return; }
             setDirection(dir);
         });
         // 按住连续方向
-        let holdTimer = null;
-        btn.addEventListener('mousedown', () => {
+        btn.addEventListener('mousedown', function() {
             btn.classList.add('active');
-            holdTimer = setInterval(() => setDirection(dir), 80);
+            holdTimer = setInterval(function() { setDirection(dir); }, 80);
         });
-        btn.addEventListener('mouseup', () => { btn.classList.remove('active'); clearInterval(holdTimer); });
-        btn.addEventListener('mouseleave', () => { btn.classList.remove('active'); clearInterval(holdTimer); });
-        btn.addEventListener('touchstart', (e) => {
+        btn.addEventListener('mouseup', function() { btn.classList.remove('active'); clearInterval(holdTimer); });
+        btn.addEventListener('mouseleave', function() { btn.classList.remove('active'); clearInterval(holdTimer); });
+        btn.addEventListener('touchstart', function(e) {
             e.preventDefault();
             btn.classList.add('active');
             if (!running || gameOver) { startGame(); return; }
             setDirection(dir);
-            holdTimer = setInterval(() => setDirection(dir), 80);
+            holdTimer = setInterval(function() { setDirection(dir); }, 80);
         }, { passive: false });
-        btn.addEventListener('touchend', () => { btn.classList.remove('active'); clearInterval(holdTimer); });
+        btn.addEventListener('touchend', function() { btn.classList.remove('active'); clearInterval(holdTimer); });
     });
 
     // 初始绘制

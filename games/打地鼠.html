@@ -333,14 +333,18 @@ body{background:#1a1a2e;display:flex;flex-direction:column;align-items:center;ju
   // --- Input ---
   document.addEventListener('keydown', function(e) {
     var key = e.key;
+    var code = e.keyCode;
 
     if (state === 'menu') {
-      if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      if (key === 'ArrowLeft' || code === 37) {
         e.preventDefault();
-        if (key === 'ArrowLeft') diffIdx = Math.max(0, diffIdx - 1);
-        else diffIdx = Math.min(DIFFS.length - 1, diffIdx + 1);
+        diffIdx = Math.max(0, diffIdx - 1);
         updateDiffUI();
-      } else if (key === 'Enter' || key === ' ') {
+      } else if (key === 'ArrowRight' || code === 39) {
+        e.preventDefault();
+        diffIdx = Math.min(DIFFS.length - 1, diffIdx + 1);
+        updateDiffUI();
+      } else if (key === 'Enter' || code === 13 || key === ' ' || code === 32) {
         e.preventDefault();
         startCountdown();
       }
@@ -348,23 +352,23 @@ body{background:#1a1a2e;display:flex;flex-direction:column;align-items:center;ju
     }
 
     if (state === 'playing') {
-      if (key === 'ArrowUp' || key === 'w' || key === 'W') {
+      if (key === 'ArrowUp' || key === 'w' || key === 'W' || code === 38) {
         e.preventDefault();
         cursorR = Math.max(0, cursorR - 1);
         updateCursor();
-      } else if (key === 'ArrowDown' || key === 's' || key === 'S') {
+      } else if (key === 'ArrowDown' || key === 's' || key === 'S' || code === 40) {
         e.preventDefault();
         cursorR = Math.min(GRID - 1, cursorR + 1);
         updateCursor();
-      } else if (key === 'ArrowLeft' || key === 'a' || key === 'A') {
+      } else if (key === 'ArrowLeft' || key === 'a' || key === 'A' || code === 37) {
         e.preventDefault();
         cursorC = Math.max(0, cursorC - 1);
         updateCursor();
-      } else if (key === 'ArrowRight' || key === 'd' || key === 'D') {
+      } else if (key === 'ArrowRight' || key === 'd' || key === 'D' || code === 39) {
         e.preventDefault();
         cursorC = Math.min(GRID - 1, cursorC + 1);
         updateCursor();
-      } else if (key === 'Enter' || key === ' ') {
+      } else if (key === 'Enter' || code === 13 || key === ' ' || code === 32) {
         e.preventDefault();
         var idx = cursorR * GRID + cursorC;
         doWhack(idx);
@@ -373,8 +377,8 @@ body{background:#1a1a2e;display:flex;flex-direction:column;align-items:center;ju
     }
 
     if (state === 'result') {
-      if (key === 'Enter') { e.preventDefault(); startCountdown(); }
-      else if (key === ' ') { e.preventDefault(); showMenu(); }
+      if (key === 'Enter' || code === 13) { e.preventDefault(); startCountdown(); }
+      else if (key === ' ' || code === 32) { e.preventDefault(); showMenu(); }
       return;
     }
   });

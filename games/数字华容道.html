@@ -453,20 +453,24 @@ body {
     // 键盘事件
     document.addEventListener('keydown', function(e) {
         var key = e.key;
+        var code = e.keyCode;
+        var winShown = winOverlay.classList.contains('hidden') === false;
 
-        if (key === 'Enter') {
+        if (key === 'Enter' || code === 13) {
             e.preventDefault();
-            if (!playing) {
-                startGame();
-            } else if (winOverlay.classList.contains('hidden') === false) {
-                startGame();
-            }
+            // 胜利覆盖层 → Enter 重开
+            if (winShown) { startGame(); return; }
+            // 暂停 → Enter 继续
+            if (paused) { togglePause(); return; }
+            // 未开始 → Enter 开始
+            if (!playing) { startGame(); return; }
             return;
         }
 
-        if (key === ' ' || key === 'Space') {
+        if (key === ' ' || key === 'Space' || code === 32) {
             e.preventDefault();
-            if (playing) togglePause();
+            if (!playing) { startGame(); return; }
+            togglePause();
             return;
         }
 
@@ -479,7 +483,12 @@ body {
         if (dirMap[key]) {
             e.preventDefault();
             moveDir(dirMap[key]);
+            return;
         }
+        if (code === 38) { e.preventDefault(); moveDir('up'); }
+        else if (code === 40) { e.preventDefault(); moveDir('down'); }
+        else if (code === 37) { e.preventDefault(); moveDir('left'); }
+        else if (code === 39) { e.preventDefault(); moveDir('right'); }
     });
 
     // 触控按钮

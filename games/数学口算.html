@@ -300,16 +300,21 @@ body{background:#1a1a2e;display:flex;flex-direction:column;align-items:center;ju
   }
 
   // --- Input ---
+  // 单个统一 keydown listener。之前两个 listener 会让 playing 下的方向键多处理一次。
   document.addEventListener('keydown', function(e) {
     var key = e.key;
+    var code = e.keyCode;
 
     if (state === 'menu') {
-      if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      if (key === 'ArrowLeft' || code === 37) {
         e.preventDefault();
-        if (key === 'ArrowLeft') diffIdx = Math.max(0, diffIdx - 1);
-        else diffIdx = Math.min(DIFFS.length - 1, diffIdx + 1);
+        diffIdx = Math.max(0, diffIdx - 1);
         updateDiffUI();
-      } else if (key === 'Enter' || key === ' ') {
+      } else if (key === 'ArrowRight' || code === 39) {
+        e.preventDefault();
+        diffIdx = Math.min(DIFFS.length - 1, diffIdx + 1);
+        updateDiffUI();
+      } else if (key === 'Enter' || code === 13 || key === ' ' || code === 32) {
         e.preventDefault();
         startGame();
       }
@@ -317,64 +322,55 @@ body{background:#1a1a2e;display:flex;flex-direction:column;align-items:center;ju
     }
 
     if (state === 'playing') {
-      if (key === 'ArrowLeft' || key === 'a' || key === 'A') {
+      // 2x2 答案网格：[0][1] / [2][3]
+      if (key === 'ArrowLeft' || code === 37) {
         e.preventDefault();
-        selectedIdx = (selectedIdx + 3) % 4; // left: -1 in 2-col grid
-        // In 2-col grid: 0,1 top row; 2,3 bottom row
-        // Left from 0->stay, 1->0, 2->stay, 3->2
-        if (selectedIdx % 2 === 1 && key !== 'ArrowDown' && key !== 'ArrowUp') {
-          // actually let me redo this properly
-        }
+        if (selectedIdx % 2 === 1) selectedIdx--;
         updateSelection();
-      } else if (key === 'ArrowRight' || key === 'd' || key === 'D') {
+        return;
+      }
+      if (key === 'ArrowRight' || key === 'd' || key === 'D' || code === 39) {
         e.preventDefault();
-        // 2-col grid: left<->right in same row
         if (selectedIdx % 2 === 0) selectedIdx++;
         updateSelection();
-      } else if (key === 'ArrowUp' || key === 'w' || key === 'W') {
+        return;
+      }
+      if (key === 'ArrowUp' || key === 'w' || key === 'W' || code === 38) {
         e.preventDefault();
-        // Up: go to same column in row above
         if (selectedIdx >= 2) selectedIdx -= 2;
         updateSelection();
-      } else if (key === 'ArrowDown' || key === 's' || key === 'S') {
+        return;
+      }
+      if (key === 'ArrowDown' || key === 's' || key === 'S' || code === 40) {
         e.preventDefault();
-        // Down: go to same column in row below
         if (selectedIdx < 2) selectedIdx += 2;
         updateSelection();
-      } else if (key === 'Enter' || key === ' ') {
+        return;
+      }
+      if (key === 'Enter' || code === 13 || key === ' ' || code === 32) {
         e.preventDefault();
         confirmAnswer();
+        return;
+      }
+      // 数字键 1-4 直接选答案
+      if (key >= '1' && key <= '4') {
+        var n = parseInt(key);
+        if (n >= 1 && n <= 4) {
+          e.preventDefault();
+          selectedIdx = n - 1;
+          updateSelection();
+          confirmAnswer();
+        }
+        return;
       }
       return;
     }
 
     if (state === 'result') {
-      if (key === 'Enter') { e.preventDefault(); startGame(); }
-      else if (key === ' ') { e.preventDefault(); showMenu(); }
+      if (key === 'Enter' || code === 13) { e.preventDefault(); startGame(); }
+      else if (key === ' ' || code === 32) { e.preventDefault(); showMenu(); }
       return;
     }
-  });
-
-  // Fix arrow key navigation for 2x2 grid
-  // Override the above with cleaner logic:
-  document.addEventListener('keydown', function(e) {
-    if (state !== 'playing') return;
-    var key = e.key;
-    // Grid layout: [0][1] / [2][3]
-    if (key === 'ArrowLeft') {
-      e.preventDefault();
-      if (selectedIdx % 2 === 1) selectedIdx--;
-    } else if (key === 'ArrowRight') {
-      e.preventDefault();
-      if (selectedIdx % 2 === 0) selectedIdx++;
-    } else if (key === 'ArrowUp') {
-      e.preventDefault();
-      if (selectedIdx >= 2) selectedIdx -= 2;
-    } else if (key === 'ArrowDown') {
-      e.preventDefault();
-      if (selectedIdx < 2) selectedIdx += 2;
-    }
-    updateSelection();
   });
 
   // Touch controls
