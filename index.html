@@ -2,16 +2,19 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>游戏中心</title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
-body {
+html, body {
     background: #1a1a2e;
     color: #fff;
-    font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", "微软雅黑", sans-serif;
+    font-family: "Microsoft YaHei", "微软雅黑", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     min-height: 100vh;
+}
+
+body {
     padding: 20px;
 }
 
@@ -31,22 +34,30 @@ body {
     color: rgba(255,255,255,0.5);
 }
 
+/* 用 flex + margin 替代 gap，旧 WebView 不稳支持 gap */
 .grid {
-    display: -webkit-flex;
-    display: flex;
-    -webkit-flex-wrap: wrap;
-    flex-wrap: wrap;
-    -webkit-justify-content: center;
-    justify-content: center;
-    gap: 16px;
     max-width: 1000px;
     margin: 0 auto;
     padding: 0 10px;
+    text-align: center;
+    /* 兼容老 webkit */
+    display: -webkit-box;
+    display: -webkit-flex;
+    display: -moz-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-flex-wrap: wrap;
+    -ms-flex-wrap: wrap;
+    flex-wrap: wrap;
+    -webkit-justify-content: center;
+    -ms-flex-pack: center;
+    justify-content: center;
 }
 
 .card {
     display: block;
     width: 160px;
+    margin: 8px;
     background: #16213e;
     border: 2px solid rgba(78, 204, 163, 0.2);
     border-radius: 12px;
@@ -54,18 +65,23 @@ body {
     text-align: center;
     text-decoration: none;
     color: #fff;
+    -webkit-transition: all 0.2s;
     transition: all 0.2s;
     cursor: pointer;
+    outline: none;
 }
 
 .card:hover, .card:focus {
     border-color: #4ecca3;
     background: #1e2d4a;
+    -webkit-transform: scale(1.03);
+    -ms-transform: scale(1.03);
     transform: scale(1.03);
-    outline: none;
 }
 
 .card:active {
+    -webkit-transform: scale(0.97);
+    -ms-transform: scale(0.97);
     transform: scale(0.97);
 }
 
@@ -108,8 +124,18 @@ body {
 /* TV 焦点样式 */
 .card.tv-focus {
     border-color: #4ecca3;
+    background: #1e2d4a;
+    -webkit-box-shadow: 0 0 20px rgba(78, 204, 163, 0.4);
     box-shadow: 0 0 20px rgba(78, 204, 163, 0.4);
+    -webkit-transform: scale(1.05);
+    -ms-transform: scale(1.05);
     transform: scale(1.05);
+}
+
+.loading, .empty {
+    text-align: center;
+    color: rgba(255,255,255,0.5);
+    padding: 40px 0;
 }
 
 @media (max-width: 400px) {
@@ -127,77 +153,112 @@ body {
     <p>选择一个游戏开始玩</p>
 </div>
 
-<div class="grid" id="gameGrid"></div>
+<div class="grid" id="gameGrid">
+    <div class="loading" id="loading">加载中…</div>
+</div>
 
 <div class="footer">
     方向键选择 · 确认键进入 · 返回键退出
 </div>
 
 <script>
-var games = [
-    { file: "%E8%B4%AA%E5%90%83%E8%9B%87.html", name: "贪吃蛇", icon: "🐍", desc: "控制蛇吃食物变长", tag: "经典" },
-    { file: "%E8%B5%B0%E8%BF%B7%E5%AE%AB.html", name: "走迷宫", icon: "🏰", desc: "找到出口，3种难度", tag: "益智" },
-    { file: "%E8%AE%B0%E5%BF%86%E7%BF%BB%E7%89%8C.html", name: "记忆翻牌", icon: "🃏", desc: "翻牌配对，锻炼记忆", tag: "记忆" },
-    { file: "%E6%95%B0%E5%AD%A6%E5%8F%A3%E7%AE%97.html", name: "数学口算", icon: "🔢", desc: "算术题挑战", tag: "数学" },
-    { file: "%E6%89%93%E5%9C%B0%E9%BC%A0.html", name: "打地鼠", icon: "🔨", desc: "快速反应打地鼠", tag: "反应" },
-    { file: "%E6%95%B0%E5%AD%97%E5%8D%8E%E5%AE%B9%E9%81%93.html", name: "数字华容道", icon: "🧩", desc: "滑动拼图排数字", tag: "益智" },
-    { file: "%E5%84%BF%E7%AB%A5%E6%95%B0%E7%8B%AC.html", name: "儿童数独", icon: "📊", desc: "4×4简化版数独", tag: "数学" },
-    { file: "%E6%8E%A8%E7%AE%B1%E5%AD%90.html", name: "推箱子", icon: "📦", desc: "把箱子推到目标", tag: "益智" },
-    { file: "%E6%89%BE%E8%A7%84%E5%BE%8B.html", name: "找规律", icon: "🔮", desc: "找出图形规律", tag: "逻辑" },
-    { file: "%E6%B6%88%E6%B6%88%E4%B9%90.html", name: "消消乐", icon: "🍎", desc: "三个相同就消除", tag: "消除" },
-    { file: "%E6%8E%A5%E6%B0%B4%E7%AE%A1.html", name: "接水管", icon: "🔧", desc: "旋转水管接通水流", tag: "益智" }
-];
-
-var grid = document.getElementById("gameGrid");
-
-for (var i = 0; i < games.length; i++) {
-    var g = games[i];
-    var a = document.createElement("a");
-    a.className = "card";
-    a.href = g.file;
-    a.setAttribute("tabindex", "0");
-
-    var iconSpan = document.createElement("span");
-    iconSpan.className = "icon";
-    iconSpan.textContent = g.icon;
-    a.appendChild(iconSpan);
-
-    var nameDiv = document.createElement("div");
-    nameDiv.className = "name";
-    nameDiv.textContent = g.name;
-    a.appendChild(nameDiv);
-
-    var descDiv = document.createElement("div");
-    descDiv.className = "desc";
-    descDiv.textContent = g.desc;
-    a.appendChild(descDiv);
-
-    var tagSpan = document.createElement("span");
-    tagSpan.className = "tag";
-    tagSpan.textContent = g.tag;
-    a.appendChild(tagSpan);
-
-    grid.appendChild(a);
-}
-
-// TV 遥控器方向键导航
-(function() {
-    var cards = document.querySelectorAll(".card");
+// === TV 遥控器导航 ===
+// 用 ES5 写，兼容旧 WebView
+(function () {
+    var grid = document.getElementById("gameGrid");
+    var loadingEl = document.getElementById("loading");
+    var cards = [];
     var current = 0;
-    var cols = 5;
+
+    // 默认元数据，匹配不到 meta 时兜底
+    var FALLBACK_META = {
+        "贪吃蛇.html":     { name: "贪吃蛇",     icon: "🐍", desc: "控制蛇吃食物变长",   tag: "经典" },
+        "走迷宫.html":     { name: "走迷宫",     icon: "🏰", desc: "找到出口，3种难度", tag: "益智" },
+        "记忆翻牌.html":   { name: "记忆翻牌",   icon: "🃏", desc: "翻牌配对，锻炼记忆", tag: "记忆" },
+        "数学口算.html":   { name: "数学口算",   icon: "🔢", desc: "算术题挑战",         tag: "数学" },
+        "打地鼠.html":     { name: "打地鼠",     icon: "🔨", desc: "快速反应打地鼠",     tag: "反应" },
+        "数字华容道.html": { name: "数字华容道", icon: "🧩", desc: "滑动拼图排数字",     tag: "益智" },
+        "儿童数独.html":   { name: "儿童数独",   icon: "📊", desc: "4×4简化版数独",      tag: "数学" },
+        "推箱子.html":     { name: "推箱子",     icon: "📦", desc: "把箱子推到目标",     tag: "益智" },
+        "找规律.html":     { name: "找规律",     icon: "🔮", desc: "找出图形规律",       tag: "逻辑" },
+        "消消乐.html":     { name: "消消乐",     icon: "🍎", desc: "三个相同就消除",     tag: "消除" },
+        "接水管.html":     { name: "接水管",     icon: "🔧", desc: "旋转水管接通水流",   tag: "益智" }
+    };
+
+    function buildCards(games) {
+        grid.innerHTML = "";
+        cards = [];
+        if (!games || !games.length) {
+            var empty = document.createElement("div");
+            empty.className = "empty";
+            empty.textContent = "暂无游戏";
+            grid.appendChild(empty);
+            return;
+        }
+        for (var i = 0; i < games.length; i++) {
+            grid.appendChild(makeCard(games[i], i));
+        }
+        current = 0;
+        updateFocus();
+    }
+
+    function makeCard(g, idx) {
+        var a = document.createElement("a");
+        a.className = "card";
+        a.href = "games/" + g.file;
+        a.setAttribute("tabindex", "0");
+        a.setAttribute("data-index", String(idx));
+
+        var icon = document.createElement("span");
+        icon.className = "icon";
+        icon.textContent = g.icon || "🎮";
+        a.appendChild(icon);
+
+        var name = document.createElement("div");
+        name.className = "name";
+        name.textContent = g.name || g.file;
+        a.appendChild(name);
+
+        if (g.desc) {
+            var desc = document.createElement("div");
+            desc.className = "desc";
+            desc.textContent = g.desc;
+            a.appendChild(desc);
+        }
+
+        if (g.tag) {
+            var tag = document.createElement("span");
+            tag.className = "tag";
+            tag.textContent = g.tag;
+            a.appendChild(tag);
+        }
+        return a;
+    }
+
+    function refreshCards() {
+        cards = [];
+        var nodes = grid.querySelectorAll(".card");
+        for (var i = 0; i < nodes.length; i++) {
+            cards.push(nodes[i]);
+        }
+    }
 
     function updateFocus() {
+        refreshCards();
+        if (cards.length === 0) return;
+        if (current >= cards.length) current = cards.length - 1;
+        if (current < 0) current = 0;
         for (var i = 0; i < cards.length; i++) {
             if (i === current) {
                 cards[i].classList.add("tv-focus");
-                cards[i].focus();
+                try { cards[i].focus(); } catch (e) {}
             } else {
                 cards[i].classList.remove("tv-focus");
             }
         }
     }
 
-    // 计算当前行有多少列（响应式）
+    // 响应式：按 DOM 实际排版算当前行有几列
     function getCols() {
         if (cards.length < 2) return 1;
         var top = cards[0].getBoundingClientRect().top;
@@ -212,27 +273,34 @@ for (var i = 0; i < games.length; i++) {
         return count || 1;
     }
 
-    document.addEventListener("keydown", function(e) {
-        var key = e.key || e.keyCode;
-        var c = getCols();
+    document.addEventListener("keydown", function (e) {
+        // 返回键：旧 WebView 可能派发为 Escape(27) 或 keyCode 4
+        var key = e.key;
+        var code = e.keyCode;
+        if (key === "Escape" || code === 27 || code === 4) {
+            e.preventDefault();
+            // 首页按返回，让 WebView 处理（退出 APK）。Android 端 onBackPressed 会接管
+            return;
+        }
 
-        if (key === "ArrowRight" || key === 39) {
+        var c = getCols();
+        if (key === "ArrowRight" || code === 39) {
             e.preventDefault();
             current = Math.min(cards.length - 1, current + 1);
             updateFocus();
-        } else if (key === "ArrowLeft" || key === 37) {
+        } else if (key === "ArrowLeft" || code === 37) {
             e.preventDefault();
             current = Math.max(0, current - 1);
             updateFocus();
-        } else if (key === "ArrowDown" || key === 40) {
+        } else if (key === "ArrowDown" || code === 40) {
             e.preventDefault();
             current = Math.min(cards.length - 1, current + c);
             updateFocus();
-        } else if (key === "ArrowUp" || key === 38) {
+        } else if (key === "ArrowUp" || code === 38) {
             e.preventDefault();
             current = Math.max(0, current - c);
             updateFocus();
-        } else if (key === "Enter" || key === 13) {
+        } else if (key === "Enter" || code === 13) {
             e.preventDefault();
             if (cards[current]) {
                 cards[current].click();
@@ -240,8 +308,42 @@ for (var i = 0; i < games.length; i++) {
         }
     });
 
-    // 初始化焦点
-    updateFocus();
+    // 加载游戏清单
+    function loadManifest() {
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", "manifest.json?t=" + Date.now(), true);
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4) return;
+            if (xhr.status === 200) {
+                try {
+                    var data = JSON.parse(xhr.responseText);
+                    var games = (data && data.games) || [];
+                    buildCards(games);
+                    return;
+                } catch (err) {
+                    // 解析失败，走兜底
+                }
+            }
+            // fetch 失败时回退到内置清单（仅本地无 manifest.json 时用）
+            var list = [];
+            for (var k in FALLBACK_META) {
+                if (Object.prototype.hasOwnProperty.call(FALLBACK_META, k)) {
+                    var item = FALLBACK_META[k];
+                    list.push({
+                        file: k,
+                        name: item.name,
+                        icon: item.icon,
+                        desc: item.desc,
+                        tag: item.tag
+                    });
+                }
+            }
+            buildCards(list);
+        };
+        xhr.send();
+    }
+
+    loadManifest();
 })();
 </script>
 </body>
