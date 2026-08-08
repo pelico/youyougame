@@ -1,18 +1,15 @@
-name: Build APK
+name: Build TV Game Hub APK
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
-  workflow_dispatch:
-
-permissions:
-  contents: read
+    paths:
+      - 'android/**'
+      - '.github/workflows/build-apk.yml'
 
 jobs:
-  # 网页部署由 Cloudflare Pages 的 Git 集成自动处理（CF 控制台配置的 build command
-  # 和 output directory），不需要 GitHub Actions 参与。
-  # 这个 workflow 只负责构建 WebView 壳 APK。
-  build-apk:
+  apk:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

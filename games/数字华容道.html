@@ -47,7 +47,8 @@ body {
 }
 
 #board {
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
     gap: clamp(2px, 0.5vw, 6px);
     padding: clamp(4px, 1vw, 10px);
     background: #16213e;
@@ -58,6 +59,7 @@ body {
 }
 
 .tile {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -343,16 +345,17 @@ body {
     }
 
     function render() {
-        boardEl.style.gridTemplateColumns = 'repeat(' + gridSize + ', 1fr)';
         boardEl.innerHTML = '';
         var total = gridSize * gridSize;
-        var fontSize = gridSize <= 3 ? 'clamp(24px, 6vw, 48px)' :
-                       gridSize <= 4 ? 'clamp(18px, 5vw, 38px)' :
-                                       'clamp(14px, 4vw, 30px)';
+        var fontSize = gridSize <= 3 ? '6vw' :
+                       gridSize <= 4 ? '5vw' :
+                                       '4vw';
 
         for (var i = 0; i < total; i++) {
             var div = document.createElement('div');
             div.className = 'tile';
+            div.style.width = (100 / gridSize) + '%';
+            div.style.height = (100 / gridSize) + '%';
             div.style.fontSize = fontSize;
             div.dataset.index = i;
 
@@ -453,24 +456,20 @@ body {
     // 键盘事件
     document.addEventListener('keydown', function(e) {
         var key = e.key;
-        var code = e.keyCode;
-        var winShown = winOverlay.classList.contains('hidden') === false;
 
-        if (key === 'Enter' || code === 13) {
+        if (key === 'Enter') {
             e.preventDefault();
-            // 胜利覆盖层 → Enter 重开
-            if (winShown) { startGame(); return; }
-            // 暂停 → Enter 继续
-            if (paused) { togglePause(); return; }
-            // 未开始 → Enter 开始
-            if (!playing) { startGame(); return; }
+            if (!playing) {
+                startGame();
+            } else if (winOverlay.classList.contains('hidden') === false) {
+                startGame();
+            }
             return;
         }
 
-        if (key === ' ' || key === 'Space' || code === 32) {
+        if (key === ' ' || key === 'Space') {
             e.preventDefault();
-            if (!playing) { startGame(); return; }
-            togglePause();
+            if (playing) togglePause();
             return;
         }
 
@@ -483,12 +482,7 @@ body {
         if (dirMap[key]) {
             e.preventDefault();
             moveDir(dirMap[key]);
-            return;
         }
-        if (code === 38) { e.preventDefault(); moveDir('up'); }
-        else if (code === 40) { e.preventDefault(); moveDir('down'); }
-        else if (code === 37) { e.preventDefault(); moveDir('left'); }
-        else if (code === 39) { e.preventDefault(); moveDir('right'); }
     });
 
     // 触控按钮

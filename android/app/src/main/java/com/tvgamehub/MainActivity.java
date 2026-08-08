@@ -30,8 +30,6 @@ public class MainActivity extends AppCompatActivity {
 
     private static final String PREFS = "tv_game_hub";
     private static final String KEY_URL = "home_url";
-    // 预设默认网址，首次打开直接加载，按菜单键可改
-    private static final String DEFAULT_URL = "https://yx.111312.xyz";
 
     private WebView webView;
     private SharedPreferences prefs;
@@ -51,9 +49,12 @@ public class MainActivity extends AppCompatActivity {
         setContentView(webView);
         configureWebView();
 
-        // 首次直接用预设地址，不弹框；用户按菜单键可改
-        String url = prefs.getString(KEY_URL, DEFAULT_URL);
-        webView.loadUrl(url);
+        String url = prefs.getString(KEY_URL, "");
+        if (url.isEmpty()) {
+            showUrlDialog(true);
+        } else {
+            webView.loadUrl(url);
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -82,7 +83,7 @@ public class MainActivity extends AppCompatActivity {
         // 菜单键 / KEYCODE_BUTTON_1（部分遥控器的"设置"键）→ 改网址
         if (keyCode == KeyEvent.KEYCODE_MENU
                 || keyCode == KeyEvent.KEYCODE_BUTTON_1) {
-            showUrlDialog();
+            showUrlDialog(false);
             return true;
         }
         // 返回键交给 onBackPressed 处理
@@ -121,13 +122,13 @@ public class MainActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
-    /** 弹出修改网址对话框（按菜单键触发）。取消即关闭，不影响当前页面。 */
-    private void showUrlDialog() {
+    /** 弹出输入网址对话框。isFirst=true 表示首次必须输入才能进入。 */
+    private void showUrlDialog(final boolean isFirst) {
         final EditText input = new EditText(this);
         input.setSingleLine(true);
         input.setImeOptions(EditorInfo.IME_ACTION_DONE);
         input.setHint("https://xxx.your-domain.xyz");
-        input.setText(prefs.getString(KEY_URL, DEFAULT_URL));
+        input.setText(prefs.getString(KEY_URL, ""));
         input.setSelection(input.getText().length());
 
         LinearLayout container = new LinearLayout(this);
@@ -136,7 +137,9 @@ public class MainActivity extends AppCompatActivity {
         container.addView(input);
 
         TextView hint = new TextView(this);
-        hint.setText("修改游戏中心网址（按遥控器菜单键可再次打开）");
+        hint.setText(isFirst
+                ? "首次使用，请输入游戏中心网址"
+                : "修改游戏中心网址（按遥控器菜单键可再次打开）");
         hint.setPadding(48, 24, 48, 0);
         hint.setTextColor(Color.LTGRAY);
         container.addView(hint, 0);
@@ -144,17 +147,22 @@ public class MainActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
                 .setTitle("游戏中心网址")
                 .setView(container)
-                .setCancelable(true)
+                .setCancelable(!isFirst)
                 .setPositiveButton("保存并打开", (d, w) -> {
                     String url = input.getText().toString().trim();
-                    if (url.isEmpty()) return;
+                    if (url.isEmpty()) {
+                        if (isFirst) showUrlDialog(true);
+                        return;
+                    }
                     if (!url.startsWith("http://") && !url.startsWith("https://")) {
                         url = "https://" + url;
                     }
                     prefs.edit().putString(KEY_URL, url).apply();
                     if (webView != null) webView.loadUrl(url);
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(isFirst ? "退出" : "取消", (d, w) -> {
+                    if (isFirst) finish();
+                })
                 .show();
     }
 }

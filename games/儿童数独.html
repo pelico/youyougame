@@ -47,8 +47,8 @@ body {
 }
 
 #sudoku-board {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     gap: 0;
     width: min(70vw, 55vh);
     height: min(70vw, 55vh);
@@ -58,6 +58,8 @@ body {
 }
 
 .cell {
+    width: 25%;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -135,15 +137,6 @@ body {
 .num-btn:hover, .num-btn:active {
     background: #4ecca3;
     color: #1a1a2e;
-}
-
-.num-btn.selected {
-    background: #4ecca3;
-    color: #1a1a2e;
-    -webkit-transform: scale(1.1);
-    transform: scale(1.1);
-    box-shadow: 0 0 0 3px rgba(255, 215, 0, 0.65);
-    outline: none;
 }
 
 .num-btn.erase-btn {
@@ -352,9 +345,6 @@ body {
     var timerInterval = null;
     var paused = false;
     var playing = false;
-    // 两步式填数：第一步选格子，第二步选数字
-    var numSelectMode = false;
-    var selectedNum = 1; // 数字面板顺序：1,2,3,4,0(擦除)
 
     // 难度选择
     var diffBtns = document.querySelectorAll('.diff-btn');
@@ -558,8 +548,6 @@ body {
         errors = 0;
         errorCountEl.textContent = '0';
         selectedCell = -1;
-        numSelectMode = false;
-        selectedNum = 1;
 
         solution = generateSolution();
         puzzle = generatePuzzle(solution, difficulty);
@@ -587,11 +575,6 @@ body {
     }
 
     function moveSelection(dir) {
-        // 选格子变化时自动退出"数字选择"模式
-        if (numSelectMode) {
-            numSelectMode = false;
-            updateNumHighlight();
-        }
         if (selectedCell < 0) {
             selectedCell = 0;
             render();
@@ -610,150 +593,26 @@ body {
         render();
     }
 
-    var DIFF_KEYS = ['easy', 'medium', 'hard'];
-
-    function diffIdxOf(diffStr) {
-        for (var i = 0; i < DIFF_KEYS.length; i++)
-            if (DIFF_KEYS[i] === diffStr) return i;
-        return 0;
-    }
-
-    function updateDiffBtns() {
-        diffBtns.forEach(function(b, i) {
-            if (i === diffIdxOf(difficulty)) b.classList.add('active');
-            else b.classList.remove('active');
-        });
-    }
-
-    // 数字面板按钮高亮：仅在 numSelectMode 时高亮 selectedNum
-    function updateNumHighlight() {
-        var btns = document.querySelectorAll('.num-btn');
-        for (var i = 0; i < btns.length; i++) {
-            var n = parseInt(btns[i].getAttribute('data-num'), 10);
-            if (numSelectMode && n === selectedNum) btns[i].classList.add('selected');
-            else btns[i].classList.remove('selected');
-        }
-    }
-
-    // 找到下一个非 given 格子（从 idx+1 开始环形查找）
-    function nextEditableCell(fromIdx) {
-        if (fromIdx < 0) fromIdx = -1;
-        for (var k = 1; k <= 16; k++) {
-            var i = (fromIdx + k) % 16;
-            if (!givenCells[i]) return i;
-        }
-        return -1;
-    }
-
     // 键盘事件
     document.addEventListener('keydown', function(e) {
         var key = e.key;
-        var code = e.keyCode;
-        var winShown = !winOverlay.classList.contains('hidden');
-        var loseShown = !loseOverlay.classList.contains('hidden');
-        var startShown = !playing && !paused && !winShown && !loseShown;
 
-        // 暂停覆盖层：空格继续，回车重开
-        if (paused) {
-            if (key === ' ' || key === 'Space' || code === 32) {
-                e.preventDefault();
-                togglePause();
-            } else if (key === 'Enter' || code === 13) {
-                e.preventDefault();
+        if (key === 'Enter') {
+            e.preventDefault();
+            if (!playing || !winOverlay.classList.contains('hidden') || !loseOverlay.classList.contains('hidden')) {
                 startGame();
             }
             return;
         }
 
-        // 胜利/失败覆盖层：回车重开
-        if (winShown || loseShown) {
-            if (key === 'Enter' || code === 13) {
-                e.preventDefault();
-                startGame();
-            }
+        if (key === ' ' || key === 'Space') {
+            e.preventDefault();
+            if (playing) togglePause();
             return;
         }
 
-        // 开始界面（未开始）：左右切换难度，回车/空格开始
-        if (startShown) {
-            if (key === 'ArrowLeft' || code === 37) {
-                e.preventDefault();
-                var idx = Math.max(0, diffIdxOf(difficulty) - 1);
-                difficulty = DIFF_KEYS[idx];
-                updateDiffBtns();
-            } else if (key === 'ArrowRight' || code === 39) {
-                e.preventDefault();
-                var idx2 = Math.min(DIFF_KEYS.length - 1, diffIdxOf(difficulty) + 1);
-                difficulty = DIFF_KEYS[idx2];
-                updateDiffBtns();
-            } else if (key === 'Enter' || code === 13 || key === ' ' || key === 'Space' || code === 32) {
-                e.preventDefault();
-                startGame();
-            }
-            return;
-        }
+        if (!playing || paused) return;
 
-        // === 游戏进行中 playing ===
-        // 数字选择模式：方向键循环切换 1,2,3,4,0(擦除)，上下键忽略
-        if (numSelectMode) {
-            if (key === 'ArrowLeft' || code === 37) {
-                e.preventDefault();
-                // 顺序 1→2→3→4→0(擦除)→1，左键后退
-                if (selectedNum === 1) selectedNum = 0;
-                else if (selectedNum === 0) selectedNum = 4;
-                else selectedNum = selectedNum - 1;
-                updateNumHighlight();
-                return;
-            }
-            if (key === 'ArrowRight' || code === 39) {
-                e.preventDefault();
-                if (selectedNum === 4) selectedNum = 0;
-                else if (selectedNum === 0) selectedNum = 1;
-                else selectedNum = selectedNum + 1;
-                updateNumHighlight();
-                return;
-            }
-            if (key === 'ArrowUp' || code === 38 || key === 'ArrowDown' || code === 40) {
-                e.preventDefault();
-                return;
-            }
-            // 空格退出选择模式（不填，回到选格子）
-            if (key === ' ' || key === 'Space' || code === 32) {
-                e.preventDefault();
-                numSelectMode = false;
-                updateNumHighlight();
-                return;
-            }
-            // 数字键 1-4 直接填
-            if (key >= '1' && key <= '4') {
-                e.preventDefault();
-                var n2 = parseInt(key);
-                selectedNum = n2;
-                numSelectMode = false;
-                updateNumHighlight();
-                placeNumber(n2);
-                return;
-            }
-            // Backspace 用擦除
-            if (key === 'Delete' || key === 'Backspace' || code === 8 || code === 46) {
-                e.preventDefault();
-                numSelectMode = false;
-                updateNumHighlight();
-                placeNumber(0);
-                return;
-            }
-            // Enter 确认填入当前 selectedNum
-            if (key === 'Enter' || code === 13) {
-                e.preventDefault();
-                numSelectMode = false;
-                updateNumHighlight();
-                placeNumber(selectedNum);
-                return;
-            }
-            return;
-        }
-
-        // 普通模式：方向键移动格子选择
         var dirMap = {
             'ArrowUp': 'up', 'ArrowDown': 'down',
             'ArrowLeft': 'left', 'ArrowRight': 'right'
@@ -763,51 +622,17 @@ body {
             moveSelection(dirMap[key]);
             return;
         }
-        if (code === 38) { e.preventDefault(); moveSelection('up'); return; }
-        if (code === 40) { e.preventDefault(); moveSelection('down'); return; }
-        if (code === 37) { e.preventDefault(); moveSelection('left'); return; }
-        if (code === 39) { e.preventDefault(); moveSelection('right'); return; }
 
-        // 空格：暂停
-        if (key === ' ' || key === 'Space' || code === 32) {
-            e.preventDefault();
-            togglePause();
-            return;
-        }
-
-        // Enter：两步式填数
-        // 1. 未选中或当前是给定格子 → 跳到第一个可编辑格子
-        // 2. 已选中可编辑格子 → 进入数字选择模式（不立即填，避免填错扣机会）
-        if (key === 'Enter' || code === 13) {
-            e.preventDefault();
-            if (selectedCell < 0 || givenCells[selectedCell]) {
-                var next = nextEditableCell(selectedCell);
-                if (next >= 0) { selectedCell = next; render(); }
-                return;
-            }
-            // 已选中可编辑格子 → 进入数字选择模式
-            numSelectMode = true;
-            selectedNum = 1;
-            updateNumHighlight();
-            return;
-        }
-
-        // 数字键 1-4（键盘 e.key）：直接填，不影响模式
+        // 数字键 1-4
         if (key >= '1' && key <= '4') {
             e.preventDefault();
-            numSelectMode = false;
-            updateNumHighlight();
             placeNumber(parseInt(key));
-            return;
         }
 
         // Delete/Backspace 清除
-        if (key === 'Delete' || key === 'Backspace' || code === 8 || code === 46) {
+        if (key === 'Delete' || key === 'Backspace') {
             e.preventDefault();
-            numSelectMode = false;
-            updateNumHighlight();
             placeNumber(0);
-            return;
         }
     });
 
@@ -815,14 +640,10 @@ body {
     document.querySelectorAll('.num-btn').forEach(function(btn) {
         btn.addEventListener('click', function(e) {
             e.preventDefault();
-            numSelectMode = false;
-            updateNumHighlight();
             placeNumber(parseInt(btn.dataset.num));
         });
         btn.addEventListener('touchstart', function(e) {
             e.preventDefault();
-            numSelectMode = false;
-            updateNumHighlight();
             placeNumber(parseInt(btn.dataset.num));
         });
     });

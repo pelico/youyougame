@@ -8,8 +8,8 @@ android {
         applicationId "com.tvgamehub"
         minSdk 22          // Android 5.1
         targetSdk 34
-        versionCode 2
-        versionName "1.1"
+        versionCode 1
+        versionName "1.0"
     }
 
     buildTypes {

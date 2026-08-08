@@ -12,8 +12,8 @@
 body{background:#1a1a2e;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#fff;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .info-bar{display:flex;gap:clamp(16px,4vw,32px);font-size:clamp(16px,3vw,24px);padding:8px 0;flex-shrink:0}
 .info-bar .val{color:#4ecca3;font-weight:bold}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,1.5vw,16px);padding:clamp(8px,1.5vw,12px)}
-.hole{position:relative;width:clamp(80px,22vw,140px);height:clamp(80px,22vw,140px);border-radius:50%;background:radial-gradient(ellipse at center,#2a1a0e 0%,#1a0e06 70%,#0d0704 100%);border:3px solid rgba(139,90,43,.4);cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:border-color .15s,box-shadow .15s}
+.grid{display:flex;flex-wrap:wrap;gap:clamp(8px,1.5vw,16px);padding:clamp(8px,1.5vw,12px)}
+.hole{position:relative;width:33.33%;box-sizing:border-box;height:clamp(80px,22vw,140px);border-radius:50%;background:radial-gradient(ellipse at center,#2a1a0e 0%,#1a0e06 70%,#0d0704 100%);border:3px solid rgba(139,90,43,.4);cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:border-color .15s,box-shadow .15s}
 .hole.cursor{border-color:#4ecca3;box-shadow:0 0 16px rgba(78,204,163,.4)}
 .mole{font-size:clamp(36px,10vw,64px);position:absolute;bottom:-100%;transition:bottom .2s ease-out;line-height:1}
 .hole.active .mole{bottom:10%}
@@ -333,18 +333,14 @@ body{background:#1a1a2e;display:flex;flex-direction:column;align-items:center;ju
   // --- Input ---
   document.addEventListener('keydown', function(e) {
     var key = e.key;
-    var code = e.keyCode;
 
     if (state === 'menu') {
-      if (key === 'ArrowLeft' || code === 37) {
+      if (key === 'ArrowLeft' || key === 'ArrowRight') {
         e.preventDefault();
-        diffIdx = Math.max(0, diffIdx - 1);
+        if (key === 'ArrowLeft') diffIdx = Math.max(0, diffIdx - 1);
+        else diffIdx = Math.min(DIFFS.length - 1, diffIdx + 1);
         updateDiffUI();
-      } else if (key === 'ArrowRight' || code === 39) {
-        e.preventDefault();
-        diffIdx = Math.min(DIFFS.length - 1, diffIdx + 1);
-        updateDiffUI();
-      } else if (key === 'Enter' || code === 13 || key === ' ' || code === 32) {
+      } else if (key === 'Enter' || key === ' ') {
         e.preventDefault();
         startCountdown();
       }
@@ -352,23 +348,23 @@ body{background:#1a1a2e;display:flex;flex-direction:column;align-items:center;ju
     }
 
     if (state === 'playing') {
-      if (key === 'ArrowUp' || key === 'w' || key === 'W' || code === 38) {
+      if (key === 'ArrowUp' || key === 'w' || key === 'W') {
         e.preventDefault();
         cursorR = Math.max(0, cursorR - 1);
         updateCursor();
-      } else if (key === 'ArrowDown' || key === 's' || key === 'S' || code === 40) {
+      } else if (key === 'ArrowDown' || key === 's' || key === 'S') {
         e.preventDefault();
         cursorR = Math.min(GRID - 1, cursorR + 1);
         updateCursor();
-      } else if (key === 'ArrowLeft' || key === 'a' || key === 'A' || code === 37) {
+      } else if (key === 'ArrowLeft' || key === 'a' || key === 'A') {
         e.preventDefault();
         cursorC = Math.max(0, cursorC - 1);
         updateCursor();
-      } else if (key === 'ArrowRight' || key === 'd' || key === 'D' || code === 39) {
+      } else if (key === 'ArrowRight' || key === 'd' || key === 'D') {
         e.preventDefault();
         cursorC = Math.min(GRID - 1, cursorC + 1);
         updateCursor();
-      } else if (key === 'Enter' || code === 13 || key === ' ' || code === 32) {
+      } else if (key === 'Enter' || key === ' ') {
         e.preventDefault();
         var idx = cursorR * GRID + cursorC;
         doWhack(idx);
@@ -377,8 +373,8 @@ body{background:#1a1a2e;display:flex;flex-direction:column;align-items:center;ju
     }
 
     if (state === 'result') {
-      if (key === 'Enter' || code === 13) { e.preventDefault(); startCountdown(); }
-      else if (key === ' ' || code === 32) { e.preventDefault(); showMenu(); }
+      if (key === 'Enter') { e.preventDefault(); startCountdown(); }
+      else if (key === ' ') { e.preventDefault(); showMenu(); }
       return;
     }
   });

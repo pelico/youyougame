@@ -13,8 +13,8 @@ body{background:#1a1a2e;display:flex;flex-direction:column;align-items:center;ju
 .info-bar{display:flex;gap:clamp(12px,3vw,24px);justify-content:center;padding:8px 0;font-size:clamp(14px,2.5vw,20px);flex-shrink:0}
 .info-bar span{color:rgba(255,255,255,.7)}
 .info-bar .val{color:#4ecca3;font-weight:bold}
-#gameGrid{display:grid;gap:clamp(4px,1vw,10px);padding:clamp(4px,1vw,8px);max-width:94vw;max-height:72vh;flex-shrink:0}
-.card{position:relative;border-radius:clamp(6px,1.5vw,12px);cursor:pointer;perspective:600px;-webkit-tap-highlight-color:transparent;aspect-ratio:1}
+#gameGrid{display:flex;flex-wrap:wrap;gap:clamp(4px,1vw,10px);padding:clamp(4px,1vw,8px);max-width:94vw;max-height:72vh;flex-shrink:0}
+.card{position:relative;box-sizing:border-box;border-radius:clamp(6px,1.5vw,12px);cursor:pointer;perspective:600px;-webkit-tap-highlight-color:transparent;aspect-ratio:1}
 .card-inner{position:relative;width:100%;height:100%;transition:transform .4s;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
 .card.flipped .card-inner{transform:rotateY(180deg);-webkit-transform:rotateY(180deg)}
 .card-face{position:absolute;top:0;left:0;width:100%;height:100%;border-radius:clamp(6px,1.5vw,12px);display:flex;align-items:center;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -125,8 +125,6 @@ body{background:#1a1a2e;display:flex;flex-direction:column;align-items:center;ju
     // Build grid
     cards = [];
     grid.innerHTML = '';
-    grid.style.gridTemplateColumns = 'repeat(' + gridCols + ', 1fr)';
-    grid.style.gridTemplateRows = 'repeat(' + gridRows + ', 1fr)';
 
     // Calculate card size
     var maxW = window.innerWidth * 0.92;
@@ -138,7 +136,7 @@ body{background:#1a1a2e;display:flex;flex-direction:column;align-items:center;ju
     for (var i = 0; i < deck.length; i++) {
       var card = document.createElement('div');
       card.className = 'card';
-      card.style.width = sz + 'px';
+      card.style.width = (100 / gridCols) + '%';
       card.style.height = sz + 'px';
       card.setAttribute('data-idx', i);
       card.innerHTML = '<div class="card-inner"><div class="card-face card-back">?</div><div class="card-face card-front">' + deck[i] + '</div></div>';
@@ -274,18 +272,14 @@ body{background:#1a1a2e;display:flex;flex-direction:column;align-items:center;ju
   // --- Input ---
   document.addEventListener('keydown', function(e) {
     var key = e.key;
-    var code = e.keyCode;
 
     if (state === 'menu') {
-      if (key === 'ArrowLeft' || code === 37) {
+      if (key === 'ArrowLeft' || key === 'ArrowRight') {
         e.preventDefault();
-        diffIdx = Math.max(0, diffIdx - 1);
+        if (key === 'ArrowLeft') diffIdx = Math.max(0, diffIdx - 1);
+        else diffIdx = Math.min(DIFFS.length - 1, diffIdx + 1);
         updateDiffUI();
-      } else if (key === 'ArrowRight' || code === 39) {
-        e.preventDefault();
-        diffIdx = Math.min(DIFFS.length - 1, diffIdx + 1);
-        updateDiffUI();
-      } else if (key === 'Enter' || code === 13 || key === ' ' || code === 32) {
+      } else if (key === 'Enter' || key === ' ') {
         e.preventDefault();
         startGame();
       }
@@ -293,23 +287,23 @@ body{background:#1a1a2e;display:flex;flex-direction:column;align-items:center;ju
     }
 
     if (state === 'playing') {
-      if (key === 'ArrowUp' || key === 'w' || key === 'W' || code === 38) {
+      if (key === 'ArrowUp' || key === 'w' || key === 'W') {
         e.preventDefault();
         cursorR = Math.max(0, cursorR - 1);
         updateCursor();
-      } else if (key === 'ArrowDown' || key === 's' || key === 'S' || code === 40) {
+      } else if (key === 'ArrowDown' || key === 's' || key === 'S') {
         e.preventDefault();
         cursorR = Math.min(gridRows - 1, cursorR + 1);
         updateCursor();
-      } else if (key === 'ArrowLeft' || key === 'a' || key === 'A' || code === 37) {
+      } else if (key === 'ArrowLeft' || key === 'a' || key === 'A') {
         e.preventDefault();
         cursorC = Math.max(0, cursorC - 1);
         updateCursor();
-      } else if (key === 'ArrowRight' || key === 'd' || key === 'D' || code === 39) {
+      } else if (key === 'ArrowRight' || key === 'd' || key === 'D') {
         e.preventDefault();
         cursorC = Math.min(gridCols - 1, cursorC + 1);
         updateCursor();
-      } else if (key === 'Enter' || code === 13 || key === ' ' || code === 32) {
+      } else if (key === 'Enter' || key === ' ') {
         e.preventDefault();
         var idx = cursorR * gridCols + cursorC;
         flipCard(idx);
@@ -318,8 +312,8 @@ body{background:#1a1a2e;display:flex;flex-direction:column;align-items:center;ju
     }
 
     if (state === 'win') {
-      if (key === 'Enter' || code === 13) { e.preventDefault(); startGame(); }
-      else if (key === ' ' || code === 32) { e.preventDefault(); showMenu(); }
+      if (key === 'Enter') { e.preventDefault(); startGame(); }
+      else if (key === ' ') { e.preventDefault(); showMenu(); }
       return;
     }
   });
